@@ -25,8 +25,9 @@ Tres archivos: `index.html` (DOM: `#board` canvas, panel HUD, `#next-canvas`, `#
 - **Piezas**: `{ type, shape, x, y }`. Rotación = `rotateCW` + wall kicks `[0,-1,1,-2,2]` en `tryRotate`. Solo rotación horaria; no es SRS.
 - **Colisión**: `collide(shape, ox, oy)` permite `ny < 0` (celdas sobre el tablero).
 - **Loop**: `requestAnimationFrame` acumula `dt` en `dropAccum`; al superar `dropInterval` baja una fila o llama `lockPiece()` → `merge()` → `clearLines()` → `spawn()`. `spawn()` dispara `endGame()` si la pieza nueva colisiona.
-- **Pausa/Game Over**: ambos cancelan `animId` y reutilizan el mismo `#overlay`. Nota: al reanudar, `togglePause` no vuelve a ocultar el overlay.
-- **Puntuación/nivel**: `LINE_SCORES[cleared] * level`; hard drop +2/celda, soft drop +1/fila; nivel = `floor(lines/10)+1`; `dropInterval = max(100, 1000 - (level-1)*90)`.
+- **Pausa**: `P`/`Escape` → `togglePause()` abre `#pause-menu` (overlay propio: Reanudar, Reiniciar, Ver controles, selector Nivel inicial) vía `openPauseMenu()`/`resumeGame()`. Con `paused` el keydown no llega al juego; las teclas pulsadas con el menú abierto van a `blockedKeys` y se ignoran hasta su `keyup` (evita autorepeat al reanudar). Al cerrar se hace `blur()` del foco para que Espacio no pulse botones.
+- **Game Over**: cancela `animId` y muestra `#overlay` (independiente del menú de pausa).
+- **Puntuación/nivel**: `LINE_SCORES[cleared] * level`; hard drop +2/celda, soft drop +1/fila; nivel = `startLevel + floor(lines/10)`; `dropInterval = speedFor(level)` = `max(100, 1000 - (level-1)*90)`. `startLevel` (1–`MAX_START_LEVEL`) se elige en el menú de pausa, persiste en `localStorage` (`tetris-start-level`) y se aplica en `init()`.
 - **Render**: `draw()` redibuja todo cada frame (grid → board → ghost con alpha 0.2 → pieza actual). `drawBlock` sirve para ambos canvas vía parámetro `context`/`size`.
 
 - **Temas**: colores en variables CSS (`:root` = oscuro por defecto, `[data-theme="light"]` = claro) en `style.css`. `applyTheme()` en `game.js` fija `document.documentElement.dataset.theme`, lee `--grid` y `--ghost-alpha` en las variables JS `gridColor`/`ghostAlpha` (usadas por `drawGrid`/ghost) y persiste en `localStorage` (`tetris-theme`). El botón `#theme-toggle` hace `blur()` tras el click para que Espacio siga siendo hard drop. Nuevos colores de UI deben ir como variables, no hardcodeados.
