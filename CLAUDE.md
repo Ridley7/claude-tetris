@@ -31,6 +31,8 @@ Tres archivos: `index.html` (DOM: `#board` canvas, panel HUD, `#next-canvas`, `#
 
 - **Temas**: colores en variables CSS (`:root` = oscuro por defecto, `[data-theme="light"]` = claro) en `style.css`. `applyTheme()` en `game.js` fija `document.documentElement.dataset.theme`, lee `--grid` y `--ghost-alpha` en las variables JS `gridColor`/`ghostAlpha` (usadas por `drawGrid`/ghost) y persiste en `localStorage` (`tetris-theme`). El botón `#theme-toggle` hace `blur()` tras el click para que Espacio siga siendo hard drop. Nuevos colores de UI deben ir como variables, no hardcodeados.
 
+- **Récords**: objeto `records = { top, bestCombo, maxLines }` persistido en `localStorage` (`tetris-records`); `top` = máx. `MAX_RECORDS` (5) entradas `{ name, score, lines, level }` ordenadas desc. Último nombre usado en `tetris-player`. Al cargar, `showStart()` muestra el overlay de inicio (records + botón "Jugar"); `started=false` bloquea teclado/pausa hasta `init()`. `endGame()` actualiza `bestCombo`/`maxLines`, calcula `pendingRank = rankFor(score)` y, si entra, muestra `#name-form`; `renderRecords()` pinta una vista previa con la partida insertada y resaltada. `commitPending()` guarda (también al pulsar Reiniciar sin Guardar, con nombre por defecto "Jugador"). Nombres se renderizan con `textContent`. Combo = piezas consecutivas que eliminan líneas (`combo`/`maxCombo`, calculado en `lockPiece`). El keydown global ignora eventos de `<input>`.
+
 ## Restricciones
 
 - Si cambian `COLS`, `ROWS` o `BLOCK`, ajustar `width`/`height` de `<canvas id="board">` en `index.html` (`COLS*BLOCK` × `ROWS*BLOCK`).
