@@ -39,6 +39,15 @@
   --ghost-alpha: 0.35;
 }
 
+/* Skin neon: fondo negro en los canvas (va después de los temas para ganarles) */
+[data-skin="neon"] {
+  --canvas-bg: #000000;
+  --grid: #0d0d16;
+  --border: #1f1f3a;
+  --shadow: rgba(0, 240, 255, 0.25);
+  --ghost-alpha: 0.25;
+}
+
 *, *::before, *::after {
   box-sizing: border-box;
   margin: 0;
@@ -323,4 +332,21 @@ kbd {
 .hint {
   font-size: 11px;
   color: var(--muted);
+}
+
+/* ---- Selector de skin ---- */
+#skin-select {
+  background: var(--kbd-bg);
+  color: var(--text);
+  border: 1px solid var(--kbd-border);
+  border-radius: 6px;
+  padding: 7px 8px;
+  font-size: 12px;
+  font-weight: 600;
+  font-family: inherit;
+  cursor: pointer;
+}
+
+#skin-select:hover {
+  border-color: var(--accent);
 }

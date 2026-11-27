@@ -31,6 +31,7 @@ Tres archivos: `index.html` (DOM: `#board` canvas, panel HUD, `#next-canvas`, `#
 - **Render**: `draw()` redibuja todo cada frame (grid → board → ghost con alpha 0.2 → pieza actual). `drawBlock` sirve para ambos canvas vía parámetro `context`/`size`.
 
 - **Temas**: colores en variables CSS (`:root` = oscuro por defecto, `[data-theme="light"]` = claro) en `style.css`. `applyTheme()` en `game.js` fija `document.documentElement.dataset.theme`, lee `--grid` y `--ghost-alpha` en las variables JS `gridColor`/`ghostAlpha` (usadas por `drawGrid`/ghost) y persiste en `localStorage` (`tetris-theme`). El botón `#theme-toggle` hace `blur()` tras el click para que Espacio siga siendo hard drop. Nuevos colores de UI deben ir como variables, no hardcodeados.
+- **Skins**: `SKINS` en `game.js` (`retro`, `neon`, `pastel`, `pixel`), cada una `{ colors, drawBlock }`. `COLORS` es `let` y apunta a `skin.colors` (todas las paletas deben seguir alineadas con `PIECES`). `drawBlock` global aplica alpha y delega en `skin.drawBlock(ctx, px, py, size, color)`. `applySkin()` fija `data-skin` en `<html>`, relee variables CSS (`readCanvasVars`) y repinta; persiste en `localStorage` (`tetris-skin`). `[data-skin="neon"]` en `style.css` sobrescribe `--canvas-bg`/`--grid` (fondo negro) y debe ir tras los temas. `#skin-select` hace `blur()` tras cambiar.
 
 ## Restricciones
 

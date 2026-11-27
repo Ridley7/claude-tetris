@@ -4,17 +4,8 @@ const COLS = 10;
 const ROWS = 20;
 const BLOCK = 30;
 
-const COLORS = [
-  null,
-  '#4dd0e1', // I - cyan
-  '#ffd54f', // O - yellow
-  '#ba68c8', // T - purple
-  '#81c784', // S - green
-  '#e57373', // Z - red
-  '#90caf9', // J - azul pálido
-  '#ffb74d', // L - orange
-  '#90a4ae', // Tuerca - gris metálico
-];
+// Paleta de la skin activa (reasignada por applySkin). Indexada desde 1, alineada con PIECES.
+let COLORS;
 
 const PIECES = [
   null,
@@ -180,15 +171,109 @@ function updateHUD() {
 
 function drawBlock(context, x, y, colorIndex, size, alpha) {
   if (!colorIndex) return;
-  const color = COLORS[colorIndex];
   context.globalAlpha = alpha ?? 1;
-  context.fillStyle = color;
-  context.fillRect(x * size + 1, y * size + 1, size - 2, size - 2);
-  // highlight
-  context.fillStyle = 'rgba(255,255,255,0.12)';
-  context.fillRect(x * size + 1, y * size + 1, size - 2, 4);
+  skin.drawBlock(context, x * size, y * size, size, COLORS[colorIndex]);
   context.globalAlpha = 1;
 }
+
+// ---- Skins: cada una define su paleta y su función de dibujo de bloque ----
+const shadeCache = new Map();
+// Mezcla un color #rrggbb hacia blanco (amt > 0) o negro (amt < 0).
+function shade(hex, amt) {
+  const key = hex + amt;
+  if (shadeCache.has(key)) return shadeCache.get(key);
+  const n = parseInt(hex.slice(1), 16);
+  const target = amt > 0 ? 255 : 0;
+  const a = Math.abs(amt);
+  const mix = v => Math.round(v + (target - v) * a);
+  const out = `rgb(${mix(n >> 16)}, ${mix((n >> 8) & 255)}, ${mix(n & 255)})`;
+  shadeCache.set(key, out);
+  return out;
+}
+
+function roundRectPath(c, x, y, w, h, r) {
+  c.beginPath();
+  c.moveTo(x + r, y);
+  c.arcTo(x + w, y, x + w, y + h, r);
+  c.arcTo(x + w, y + h, x, y + h, r);
+  c.arcTo(x, y + h, x, y, r);
+  c.arcTo(x, y, x + w, y, r);
+  c.closePath();
+}
+
+function drawRetroBlock(c, px, py, s, color) {
+  c.fillStyle = color;
+  c.fillRect(px + 1, py + 1, s - 2, s - 2);
+  c.fillStyle = 'rgba(255,255,255,0.12)'; // highlight
+  c.fillRect(px + 1, py + 1, s - 2, 4);
+}
+
+function drawNeonBlock(c, px, py, s, color) {
+  c.save();
+  c.shadowColor = color;
+  c.shadowBlur = s * 0.5;
+  c.strokeStyle = color;
+  c.lineWidth = 2;
+  c.strokeRect(px + 3, py + 3, s - 6, s - 6);
+  c.globalAlpha *= 0.35;
+  c.fillStyle = color;
+  c.fillRect(px + 5, py + 5, s - 10, s - 10);
+  c.restore();
+}
+
+function drawPastelBlock(c, px, py, s, color) {
+  const r = s * 0.25;
+  roundRectPath(c, px + 2, py + 2, s - 4, s - 4, r);
+  c.fillStyle = color;
+  c.fill();
+  c.lineWidth = 1.5;
+  c.strokeStyle = shade(color, -0.18);
+  c.stroke();
+  roundRectPath(c, px + 6, py + 5, s - 12, s * 0.22, r * 0.5); // brillo suave
+  c.fillStyle = 'rgba(255,255,255,0.45)';
+  c.fill();
+}
+
+function drawPixelBlock(c, px, py, s, color) {
+  const n = 6;          // bloque = 6×6 "píxeles"
+  const u = s / n;
+  const light = shade(color, 0.4);
+  const dark = shade(color, -0.4);
+  const mid = shade(color, -0.15);
+  for (let i = 0; i < n; i++) {
+    for (let j = 0; j < n; j++) {
+      let fill = color;
+      if (i === 0 || j === 0) fill = light;                 // borde sup/izq
+      else if (i === n - 1 || j === n - 1) fill = dark;     // borde inf/der
+      else if (i === 1 && j === 1) fill = light;            // brillo
+      else if ((i + j) % 2 === 0) fill = mid;               // trama
+      c.fillStyle = fill;
+      c.fillRect(Math.floor(px + j * u), Math.floor(py + i * u), Math.ceil(u), Math.ceil(u));
+    }
+  }
+}
+
+const SKINS = {
+  retro: {
+    colors: [null, '#4dd0e1', '#ffd54f', '#ba68c8', '#81c784', '#e57373', '#90caf9', '#ffb74d', '#90a4ae'],
+    drawBlock: drawRetroBlock,
+  },
+  neon: {
+    colors: [null, '#00f0ff', '#fff200', '#ff2bff', '#39ff14', '#ff073a', '#4d7cff', '#ff8c00', '#d0d0ff'],
+    drawBlock: drawNeonBlock,
+  },
+  pastel: {
+    colors: [null, '#a0e7e5', '#fff1a8', '#d5b8ff', '#b5ead7', '#ffb7b2', '#b5d0ff', '#ffd3a5', '#d3d6e4'],
+    drawBlock: drawPastelBlock,
+  },
+  pixel: {
+    colors: [null, '#29adff', '#ffec27', '#a35bd6', '#00e436', '#ff004d', '#3e5bd6', '#ffa300', '#8a8f99'],
+    drawBlock: drawPixelBlock,
+  },
+};
+const SKIN_KEY = 'tetris-skin';
+let skin = SKINS.retro;
+COLORS = skin.colors;
 
 function drawGrid() {
   ctx.strokeStyle = gridColor;
@@ -392,11 +477,16 @@ startLevelSelect.addEventListener('change', () => {
 });
 
 // ---- Tema claro/oscuro ----
-function applyTheme(theme) {
-  document.documentElement.dataset.theme = theme;
+// Lee las variables CSS que usa el canvas (dependen de tema y skin).
+function readCanvasVars() {
   const style = getComputedStyle(document.documentElement);
   gridColor = style.getPropertyValue('--grid').trim();
   ghostAlpha = parseFloat(style.getPropertyValue('--ghost-alpha')) || 0.2;
+}
+
+function applyTheme(theme) {
+  document.documentElement.dataset.theme = theme;
+  readCanvasVars();
   const isLight = theme === 'light';
   themeToggle.setAttribute('aria-pressed', String(isLight));
   themeToggle.setAttribute('aria-label', isLight ? 'Cambiar a modo oscuro' : 'Cambiar a modo claro');
@@ -417,5 +507,31 @@ themeToggle.addEventListener('click', () => {
 });
 
 applyTheme(loadTheme());
+
+// ---- Skins ----
+const skinSelect = document.getElementById('skin-select');
+
+function applySkin(name) {
+  if (!SKINS[name]) name = 'retro';
+  skin = SKINS[name];
+  COLORS = skin.colors;
+  document.documentElement.dataset.skin = name;
+  skinSelect.value = name;
+  readCanvasVars();
+  if (current) { draw(); drawNext(); } // repinta también en pausa/game over
+}
+
+function loadSkin() {
+  try { return localStorage.getItem(SKIN_KEY) || 'retro'; }
+  catch { return 'retro'; }
+}
+
+skinSelect.addEventListener('change', () => {
+  try { localStorage.setItem(SKIN_KEY, skinSelect.value); } catch {}
+  applySkin(skinSelect.value);
+  skinSelect.blur(); // evita que las flechas cambien la skin en vez de mover la pieza
+});
+
+applySkin(loadSkin());
 
 init();
